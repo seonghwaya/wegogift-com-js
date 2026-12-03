@@ -7,7 +7,7 @@
  */
 (function () {
   'use strict';
-  var VERSION = '2.2.0';
+  var VERSION = '2.2.1';
   if (window.__wegoUI === VERSION) return;
   /* 예전 버전이 페이지에 남아 먼저 실행됐다면 그 스타일을 걷어내고 이 버전으로 교체 */
   var oldStyle = document.getElementById('wego-ui-style');
@@ -585,10 +585,10 @@
     'html.wg .wg-step-h b{flex:none;width:23px;height:23px;border-radius:50%;background:' + GRAD + ';color:#fff;font-size:12px;font-weight:800;line-height:23px;text-align:center}',
     'html.wg .wg-step-h small{font-size:12.5px;font-weight:500;color:var(--wg-sub);letter-spacing:-.2px}',
     'html.wg .wg-chips{display:flex;flex-wrap:wrap;gap:6px}',
-    'html.wg .wg-chip{display:inline-flex;align-items:center;box-sizing:border-box;user-select:none;height:36px;padding:0 14px;border:1.5px solid #dfe4ee;border-radius:999px;background:#fff;color:#374151;font-family:var(--wg-font);font-size:13px;font-weight:600;letter-spacing:-.2px;cursor:pointer;transition:background-color .15s,border-color .15s,color .15s,transform .15s}',
-    'html.wg .wg-chip:hover{border-color:var(--wg-navy);color:var(--wg-navy);transform:translateY(-1px)}',
+    'html.wg .wg-chip{display:inline-flex;align-items:center;box-sizing:border-box;user-select:none;height:36px;padding:0 14px;border:1.5px solid #dfe4ee;border-radius:999px;background:#fff;color:#374151;font-family:var(--wg-font);font-size:13px;font-weight:600;letter-spacing:-.2px;cursor:pointer;transition:background-color .15s,border-color .15s,color .15s}',
+    'html.wg .wg-chip:hover{border-color:var(--wg-navy);color:var(--wg-navy);background:#f5f8ff}',
     'html.wg .wg-chip.on{background:var(--wg-navy);border-color:var(--wg-navy);color:#fff}',
-    'html.wg .wg-chip.off,html.wg .wg-chip.off:hover{opacity:.38;cursor:not-allowed;text-decoration:line-through;transform:none;border-color:#dfe4ee;color:#374151}',
+    'html.wg .wg-chip.off,html.wg .wg-chip.off:hover{opacity:.38;cursor:not-allowed;text-decoration:line-through;background:#fff;border-color:#dfe4ee;color:#374151}',
     'html.wg .wg-qty-chips{margin-top:10px}',
     'html.wg .wg-date input[type=date]{height:42px;min-width:180px;padding:0 12px;box-sizing:border-box;border:1.5px solid #dfe4ee;border-radius:10px;background:#fff;color:var(--wg-ink);font-family:var(--wg-font);font-size:15px;font-weight:600}',
     'html.wg .wg-date-msg{margin-top:10px;padding:11px 14px;border-radius:10px;font-size:13px;line-height:1.6;word-break:keep-all;background:var(--wg-bg);color:#4b5563}',
