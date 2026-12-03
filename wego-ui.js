@@ -7,7 +7,7 @@
  */
 (function () {
   'use strict';
-  var VERSION = '2.2.1';
+  var VERSION = '2.2.2';
   if (window.__wegoUI === VERSION) return;
   /* 예전 버전이 페이지에 남아 먼저 실행됐다면 그 스타일을 걷어내고 이 버전으로 교체 */
   var oldStyle = document.getElementById('wego-ui-style');
@@ -229,8 +229,12 @@
     P + '.ft_allc h2{background:var(--wg-ink);border-radius:10px 10px 0 0}',
     P + '.ft_allc .ft_allc_bt{background-color:#eef0f4;color:var(--wg-sub);border-radius:0 0 10px 10px}',
     P + '.ft_allc th,' + P + '.ft_allc td{border-color:var(--wg-line)}',
-    P + '.ft_cs{border-color:var(--wg-line);border-radius:14px;border-collapse:separate}',
-    P + '.ft_cs dl{border-right-color:var(--wg-line)}',
+    /* 표(table) 배치는 둥근 모서리를 자르지 못해 안쪽 이미지가 모서리 선을 덮으므로 flex 로 바꿔 잘라냅니다 */
+    P + '.ft_cs{display:flex;width:100%;box-sizing:border-box;overflow:hidden;border-color:var(--wg-line);border-radius:14px;background:#fff}',
+    P + '.ft_cs dl{display:block;flex:1 1 0;width:auto;min-width:0;border-right-color:var(--wg-line)}',
+    P + '.ft_cs .cs_svc{width:auto;flex:1 1 0}',
+    P + '.ft_cs dl img{max-width:100%;height:auto}',
+    P + '.m_brand .m_br_inner{overflow:hidden}',
     P + '.ft_cs .cs_bank .btn_bx a{border-radius:8px;transition:background-color .15s,color .15s}',
     P + '.ft_cs .cs_bank .btn_bx a:hover{background-color:var(--wg-navy)}',
     P + '.fgnb{border-radius:10px;background-color:#1c2333}',
@@ -650,6 +654,15 @@
     'html.wg-m #wg-buybar .wg-bb-chat{width:44px;padding:0;justify-content:center}',
     'html.wg-m #wg-buybar .wg-bb-chat span{display:none}'
   ]);
+
+  /* 둥근 표: 표는 안쪽 칸을 모서리 모양대로 자르지 못하므로, 네 귀퉁이 칸 자체를 둥글게 깎습니다 */
+  (function () {
+    var T = [P + '.vi_txt_bx .tbl_frm01 table', P + '.tbl_frm03 table', M + '.sp_wrap .sit_frm01 table'];
+    var C = [[':first-child>:first-child', 'top-left'], [':first-child>:last-child', 'top-right'], [':last-child>:first-child', 'bottom-left'], [':last-child>:last-child', 'bottom-right']];
+    var rules = [];
+    T.forEach(function (t) { C.forEach(function (c) { rules.push(t + '>tbody>tr' + c[0] + '{border-' + c[1] + '-radius:11px}'); }); });
+    common = common.concat(rules);
+  })();
 
   /* PC·모바일 공통으로 쓰는 SNS 링크 스타일 */
   common = common.concat([
