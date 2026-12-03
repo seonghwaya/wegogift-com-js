@@ -7,7 +7,7 @@
  */
 (function () {
   'use strict';
-  var VERSION = '2.1.0';
+  var VERSION = '2.2.0';
   if (window.__wegoUI === VERSION) return;
   /* 예전 버전이 페이지에 남아 먼저 실행됐다면 그 스타일을 걷어내고 이 버전으로 교체 */
   var oldStyle = document.getElementById('wego-ui-style');
@@ -23,6 +23,8 @@
     bg: '#f5f7fa',     // 옅은 배경
     accent: '#ffb800', // 강조(옐로)
     radius: '14px',
+    promoOrder: true,  // 상품페이지 주문 영역을 판촉물 주문 흐름(수량→날짜→옵션)으로 표시
+    configUrl: '',     // 운영진이 관리자에서 고치는 설정 글 주소 (비워두면 아래 기본값 사용)
     chat: true,        // 채널톡 채팅 상담 (false 면 끔)
     callBlock: true,   // PC 상단 좌측 전화번호를 움직이는 블록으로 표시
     dynamic: true,     // 그라데이션·스크롤 등장·따라다니는 구매바 등 움직임 레이어
@@ -576,6 +578,56 @@
     P + '.wg-call-no span{display:inline-block;animation:wgDigit 3.5s ease-in-out infinite}'
   ]);
 
+  /* 판촉 주문 박스: 수량 → 받을 날짜 → 옵션 → 주문 */
+  if (THEME.promoOrder !== false) common = common.concat([
+    'html.wg .wg-hide{display:none!important}',
+    'html.wg .wg-step-h{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 12px;font-family:var(--wg-font);font-size:16px;font-weight:800;letter-spacing:-.4px;color:var(--wg-ink)}',
+    'html.wg .wg-step-h b{flex:none;width:23px;height:23px;border-radius:50%;background:' + GRAD + ';color:#fff;font-size:12px;font-weight:800;line-height:23px;text-align:center}',
+    'html.wg .wg-step-h small{font-size:12.5px;font-weight:500;color:var(--wg-sub);letter-spacing:-.2px}',
+    'html.wg .wg-chips{display:flex;flex-wrap:wrap;gap:6px}',
+    'html.wg .wg-chip{display:inline-flex;align-items:center;box-sizing:border-box;user-select:none;height:36px;padding:0 14px;border:1.5px solid #dfe4ee;border-radius:999px;background:#fff;color:#374151;font-family:var(--wg-font);font-size:13px;font-weight:600;letter-spacing:-.2px;cursor:pointer;transition:background-color .15s,border-color .15s,color .15s,transform .15s}',
+    'html.wg .wg-chip:hover{border-color:var(--wg-navy);color:var(--wg-navy);transform:translateY(-1px)}',
+    'html.wg .wg-chip.on{background:var(--wg-navy);border-color:var(--wg-navy);color:#fff}',
+    'html.wg .wg-chip.off,html.wg .wg-chip.off:hover{opacity:.38;cursor:not-allowed;text-decoration:line-through;transform:none;border-color:#dfe4ee;color:#374151}',
+    'html.wg .wg-qty-chips{margin-top:10px}',
+    'html.wg .wg-date input[type=date]{height:42px;min-width:180px;padding:0 12px;box-sizing:border-box;border:1.5px solid #dfe4ee;border-radius:10px;background:#fff;color:var(--wg-ink);font-family:var(--wg-font);font-size:15px;font-weight:600}',
+    'html.wg .wg-date-msg{margin-top:10px;padding:11px 14px;border-radius:10px;font-size:13px;line-height:1.6;word-break:keep-all;background:var(--wg-bg);color:#4b5563}',
+    'html.wg .wg-date-msg b{font-weight:800}',
+    'html.wg .wg-date-msg.ok{background:#ecfdf3;color:#0f6b3a}',
+    'html.wg .wg-date-msg.warn{background:#fff7e6;color:#8a5a00}',
+    'html.wg .wg-date-msg.no{background:#fff1f0;color:#b42318}',
+    'html.wg .wg-assure{margin:10px 2px 0;font-family:var(--wg-font);font-size:13px;font-weight:600;line-height:1.5;color:#1f7a4d;word-break:keep-all}',
+    'html.wg .wg-flow{margin:36px 0 0;padding:24px 26px;border-radius:18px;background:var(--wg-bg);font-family:var(--wg-font)}',
+    'html.wg .wg-flow h4{margin:0 0 14px;font-size:17px;font-weight:800;letter-spacing:-.4px;color:var(--wg-ink)}',
+    'html.wg .wg-flow ol{display:flex;gap:10px;margin:0;padding:0;list-style:none;overflow:visible}',
+    'html.wg .wg-flow li{flex:1 1 0;min-width:0;padding:16px 12px;border-radius:14px;background:#fff;text-align:center;list-style:none;overflow:visible}',
+    'html.wg .wg-flow li i{display:block;width:26px;height:26px;margin:0 auto 8px;border-radius:50%;background:' + GRAD + ';color:#fff;font-size:12px;font-style:normal;font-weight:800;line-height:26px}',
+    'html.wg .wg-flow li b{display:block;font-size:14.5px;font-weight:700;letter-spacing:-.3px;color:var(--wg-ink)}',
+    'html.wg .wg-flow li span{display:block;margin-top:4px;font-size:12px;line-height:1.45;color:var(--wg-sub);word-break:keep-all}',
+    P + '.wg-ord .vi_txt_li.wg-step{padding:18px 0}',
+    P + '.wg-ord .wg-step-qty dl dt{display:none}',
+    P + '.wg-ord .wg-step-qty dl dd{width:100%;padding:0 4px}',
+    P + '.wg-ord li.wg-step>.wg-step-h,' + P + '.wg-ord li.wg-opt-h{padding:0 4px}',
+    P + '.wg-ord li.wg-opt-h{padding-top:18px}',
+    P + '.wg-ord li.wg-opt-h .wg-step-h{margin-bottom:0}',
+    P + '.wg-ord .wg-date-body{padding:0 4px}',
+    P + '.wg-ord .vi_btn{display:flex;flex-wrap:wrap;gap:8px}',
+    P + '.wg-ord .vi_btn span{display:block;flex:1 1 0;min-width:0;padding:0!important}',
+    P + '.wg-ord .vi_btn span:first-child{flex:0 0 100%}',
+    P + '.wg-ord .vi_btn span:first-child a.btn_medium{height:62px;line-height:62px;font-size:18px;letter-spacing:-.4px}',
+    P + '.wg-ord .vi_btn span:not(:first-child) a.btn_medium{height:48px;line-height:46px;font-size:14px}',
+    M + '.wg-ord .wg-step-h{font-size:15.5px}',
+    M + '.wg-ord .wg-box{padding:16px 12px;border-top:1px solid #eef0f4;background:#fff}',
+    M + '.wg-ord .wg-qty-chips{clear:both;padding-top:10px}',
+    M + '.wg-ord .wg-date input[type=date]{width:100%}',
+    M + '.wg-ord .sp_btn span:first-child{width:99%}',
+    M + '.wg-ord .sp_btn span:first-child a.btn_large{height:58px;line-height:58px;font-size:17px}',
+    M + '.wg-assure{clear:both;padding:10px 4px 0;margin:0;text-align:center}',
+    M + '.wg-flow{margin:18px 12px 0;padding:18px 14px}',
+    M + '.wg-flow ol{flex-wrap:wrap;gap:8px}',
+    M + '.wg-flow li{flex:1 1 calc(50% - 4px)}'
+  ]);
+
   /* 채널톡 채팅 상담: 띄우는 버튼, 상품페이지 상담 버튼 */
   if (THEME.chat !== false) common = common.concat([
     '#wg-chat{position:fixed;z-index:1980;display:flex;align-items:center;justify-content:center;width:58px;height:58px;padding:0;border:0;border-radius:50%;background:' + GRAD + ';color:#fff;cursor:pointer;box-shadow:0 10px 24px rgba(29,79,216,.42);transition:transform .25s cubic-bezier(.2,.7,.2,1),box-shadow .25s}',
@@ -963,6 +1015,7 @@
       qty: qty ? String(qty.value || '') : '',
       total: amt && amt.value && amt.value !== '0' ? String(amt.value) : '',
       opts: opts,
+      need: (typeof getNeed === 'function' ? getNeed() : ''),
       url: location.href.split('#')[0]
     };
   }
@@ -974,6 +1027,7 @@
     if (p.qty) line2.push('수량 ' + p.qty + '개');
     if (p.opts.length) line2.push(p.opts.join(', '));
     if (p.total) line2.push('총 ' + p.total + '원(부가세 포함)');
+    if (p.need) line2.push('희망 수령일 ' + p.need);
     var msg = (p.code ? '[' + p.code + '] ' : '') + p.name + ' 문의드립니다.' +
       (line2.length ? '\n' + line2.join(' / ') : '') + '\n' + p.url;
     window.ChannelIO('openChat', undefined, msg);
@@ -1021,11 +1075,297 @@
     }
   }
 
+  /* ------------------------------------------------------- 판촉 주문 박스
+   * 기존 주문 폼(수량 입력, 옵션 select, 금액 계산)은 그대로 두고 그 위에
+   * 고르기 쉬운 화면을 얹습니다. 값은 항상 원래 입력칸에 넣고 사이트 자체
+   * 계산 함수를 그대로 실행시키므로 주문·장바구니 동작은 바뀌지 않습니다. */
+  var ORDER = {
+    prodDays: 5,     // 상품 정보에 제작기간이 없을 때 쓰는 기본 제작일(영업일)
+    proofDays: 1,    // 결제 후 시안이 나오기까지(영업일)
+    shipDays: 2,     // 출고 후 도착까지(영업일)
+    holidays: [],    // 쉬는 날 'YYYY-MM-DD'
+    assure: '결제 후 시안을 보내드려요. 승인 전에는 제작하지 않습니다.',
+    flowTitle: '주문하면 이렇게 진행돼요'
+  };
+  var WEEK = ['일', '월', '화', '수', '목', '금', '토'];
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function ymd(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function kdate(d) { return (d.getMonth() + 1) + '월 ' + d.getDate() + '일(' + WEEK[d.getDay()] + ')'; }
+  function today0() { var d = new Date(); d.setHours(0, 0, 0, 0); return d; }
+  function isOff(d) { var w = d.getDay(); return w === 0 || w === 6 || ORDER.holidays.indexOf(ymd(d)) >= 0; }
+  function shiftBiz(d, n) {
+    var x = new Date(d.getTime()), step = n < 0 ? -1 : 1, left = Math.abs(n);
+    while (left > 0) { x.setDate(x.getDate() + step); if (!isOff(x)) left--; }
+    return x;
+  }
+  function numOf(t) { var n = parseInt(String(t).replace(/[^0-9]/g, ''), 10); return isNaN(n) ? 0 : n; }
+  function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function productId() { var m = /[?&](index_no|gs_id)=(\d+)/.exec(location.search); return m ? m[2] : ''; }
+  function specValue(label) {
+    var rows = $all(isMobile ? '#v1 table tr' : '.tbl_frm03 table tr'), i, c;
+    for (i = 0; i < rows.length; i++) {
+      c = rows[i].children;
+      if (c.length >= 2 && txt(c[0]).replace(/\s/g, '') === label) return txt(c[1]);
+    }
+    return '';
+  }
+  function leadDays() {
+    var m = specValue('제작기간').match(/\d+/g), max = 0, i;
+    if (m) for (i = 0; i < m.length; i++) max = Math.max(max, +m[i]);
+    return max > 0 && max <= 60 ? max : ORDER.prodDays;
+  }
+  function qtyTiers() {
+    var rows = $all(isMobile ? '.sp_wrap .sit_frm01 table tr' : '.vi_txt_bx .tbl_frm01 table tr'), out = [], i, j, c, n;
+    for (i = 0; i < rows.length && !out.length; i++) {
+      c = rows[i].children;
+      if (!c.length || !/수량/.test(txt(c[0]).replace(/[\s\u3000]/g, ''))) continue;
+      for (j = 1; j < c.length; j++) { n = numOf(txt(c[j])); if (n > 0) out.push(n); }
+    }
+    return out.slice(0, 8);
+  }
+  function needKey() { return 'wg_need_' + productId(); }
+  function getNeed() { try { return localStorage.getItem(needKey()) || ''; } catch (e) { return ''; } }
+  function setNeed(v, name) {
+    try {
+      if (v) { localStorage.setItem(needKey(), v); localStorage.setItem('wg_need_last', JSON.stringify({ date: v, name: name || '', t: Date.now() })); }
+      else localStorage.removeItem(needKey());
+    } catch (e) {}
+  }
+  function dateVerdict(v) {
+    var lead = leadDays(), t = today0();
+    var earliest = shiftBiz(t, ORDER.proofDays + lead + ORDER.shipDays);
+    if (!v) return { cls: '', html: '행사일이나 받아야 하는 날짜를 넣으면 일정이 되는지 바로 알려드려요. 지금 주문하시면 가장 빠른 도착은 <b>' + kdate(earliest) + '</b>쯤이에요.' };
+    var p = v.split('-'), need = new Date(+p[0], +p[1] - 1, +p[2]);
+    var deadline = shiftBiz(need, -(lead + ORDER.shipDays));
+    var first = shiftBiz(t, ORDER.proofDays);
+    if (deadline.getTime() < t.getTime()) return { cls: 'no', html: '<b>' + kdate(need) + '</b>까지는 일반 일정으로 어려워요. 가장 빠른 도착은 <b>' + kdate(earliest) + '</b>쯤이에요. 급하시면 채팅이나 전화로 먼저 문의해 주세요.' };
+    if (deadline.getTime() < first.getTime()) return { cls: 'warn', html: '<b>' + kdate(need) + '</b> 일정이 빠듯해요. 오늘 바로 주문하고 시안을 당일 승인해 주셔야 맞출 수 있어요. 주문 전에 채팅이나 전화로 확인해 주세요.' };
+    return { cls: 'ok', html: '<b>' + kdate(need) + '</b>까지 받으실 수 있어요. <b>' + kdate(deadline) + '</b>까지만 시안을 승인해 주시면 돼요. (제작 ' + lead + '일 · 배송 ' + ORDER.shipDays + '일, 주말·공휴일 제외)' };
+  }
+  /* 사이트의 수량 스크립트가 주문 영역 안의 모든 button 클릭에 반응하므로 칩은 span 으로 만듭니다 */
+  function chip(label, onPick) {
+    var b = doc.createElement('span');
+    b.className = 'wg-chip';
+    b.setAttribute('role', 'button');
+    b.setAttribute('tabindex', '0');
+    b.appendChild(doc.createTextNode(label));
+    function go(e) {
+      if (e) { e.preventDefault(); }
+      if (b.className.indexOf('off') >= 0) return;
+      onPick();
+    }
+    b.addEventListener('click', go);
+    b.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') go(e); });
+    return b;
+  }
+  function stepHead(n, title, sub) {
+    var h = doc.createElement('div');
+    h.className = 'wg-step-h';
+    h.innerHTML = '<b>' + n + '</b><span>' + esc(title) + '</span>' + (sub ? '<small>' + esc(sub) + '</small>' : '');
+    return h;
+  }
+  function initOrderBox() {
+    var J = window.jQuery;
+    var qty = doc.getElementById('ct_qty');
+    var wrapBtn = doc.querySelector(isMobile ? '.sp_btn' : '.vi_btn');
+    var scope = doc.querySelector(isMobile ? '.sp_wrap' : '.vi_txt_bx');
+    if (!J || !qty || !wrapBtn || !scope || scope.className.indexOf('wg-ord') >= 0) return;
+    var buy = wrapBtn.querySelector('a.wset');
+    if (!buy) return;
+    scope.className += ' wg-ord';
+    var name = ownText(doc.querySelector(isMobile ? '.sp_wrap .subject' : '.vi_txt_bx .tit'));
+    var step = 1, syncers = [];
+
+    /* 1. 수량 */
+    var qtyBox = isMobile ? (qty.closest ? qty.closest('.sp_tbox') : null) : (qty.closest ? qty.closest('li') : null);
+    var tiers = qtyTiers();
+    if (qtyBox) {
+      qtyBox.className += ' wg-step wg-step-qty';
+      qtyBox.insertBefore(stepHead(step++, '몇 개 필요하세요?', tiers.length ? '수량이 많을수록 단가가 내려가요' : ''), qtyBox.firstChild);
+      if (tiers.length) {
+        var qc = doc.createElement('div');
+        qc.className = 'wg-chips wg-qty-chips';
+        tiers.forEach(function (n) {
+          var b = chip(String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '개', function () { J(qty).val(n).trigger('keyup'); later(); });
+          b.setAttribute('data-q', n);
+          qc.appendChild(b);
+        });
+        var holder = isMobile ? qtyBox : (qtyBox.querySelector('dd') || qtyBox);
+        var warn = holder.querySelector('.mart5');
+        if (warn && warn.parentNode === holder) holder.insertBefore(qc, warn); else holder.appendChild(qc);
+        syncers.push(function () {
+          var cur = numOf(qty.value);
+          $all('.wg-chip', qc).forEach(function (b) { b.className = 'wg-chip' + (+b.getAttribute('data-q') === cur ? ' on' : ''); });
+        });
+      }
+    }
+
+    /* 2. 받을 날짜 */
+    var dateBox = doc.createElement(isMobile ? 'div' : 'li');
+    dateBox.className = (isMobile ? 'wg-box' : 'vi_txt_li') + ' wg-step wg-date';
+    dateBox.appendChild(stepHead(step++, '언제까지 받아야 하나요?', '선택 사항'));
+    var body = doc.createElement('div');
+    body.className = 'wg-date-body';
+    var inp = doc.createElement('input');
+    inp.type = 'date'; inp.min = ymd(today0()); inp.value = getNeed();
+    inp.setAttribute('aria-label', '받아야 하는 날짜');
+    var msg = doc.createElement('div');
+    msg.className = 'wg-date-msg';
+    body.appendChild(inp); body.appendChild(msg);
+    dateBox.appendChild(body);
+    function drawDate() {
+      var v = /^\d{4}-\d{2}-\d{2}$/.test(inp.value) ? inp.value : '';
+      var r = dateVerdict(v);
+      msg.className = 'wg-date-msg' + (r.cls ? ' ' + r.cls : '');
+      msg.innerHTML = r.html;
+    }
+    inp.addEventListener('change', function () { setNeed(/^\d{4}-\d{2}-\d{2}$/.test(inp.value) ? inp.value : '', name); drawDate(); });
+    drawDate();
+    var listRoot = doc.getElementById('option_set_list');
+    if (isMobile) { if (listRoot && listRoot.parentNode) listRoot.parentNode.insertBefore(dateBox, listRoot.nextSibling); }
+    else if (qtyBox && qtyBox.parentNode) qtyBox.parentNode.insertBefore(dateBox, qtyBox.nextSibling);
+
+    /* 3. 옵션: 선택지가 적은 select 는 누르는 칩으로 */
+    var sels = $all('select.sel_option', scope);
+    if (sels.length) {
+      var first = sels[0].closest ? sels[0].closest(isMobile ? '.sp_obox' : 'li') : null;
+      if (first && first.parentNode) {
+        var oh = doc.createElement(isMobile ? 'div' : 'li');
+        oh.className = isMobile ? 'wg-box wg-opt-h' : 'wg-opt-h';
+        oh.appendChild(stepHead(step++, '인쇄·포장 옵션', '필요한 것만 골라주세요'));
+        first.parentNode.insertBefore(oh, first);
+      }
+      sels.forEach(function (sel) {
+        if (sel.options.length < 2 || sel.options.length > 8) return;
+        var box = doc.createElement('div');
+        box.className = 'wg-chips wg-opt-chips';
+        sel.parentNode.insertBefore(box, sel.nextSibling);
+        sel.className += ' wg-hide';
+        function draw() {
+          box.innerHTML = '';
+          for (var i = 0; i < sel.options.length; i++) (function (i) {
+            var o = sel.options[i];
+            var b = chip(!o.value ? '선택 안 함' : txt(o), function () { sel.selectedIndex = i; J(sel).trigger('change'); later(); });
+            if (sel.selectedIndex === i) b.className += ' on';
+            if (o.disabled) { b.className += ' off'; b.setAttribute('aria-disabled', 'true'); b.setAttribute('tabindex', '-1'); }
+            box.appendChild(b);
+          })(i);
+        }
+        var sig = '';
+        syncers.push(function () {
+          var now = sel.selectedIndex + '|';
+          for (var i = 0; i < sel.options.length; i++) now += (sel.options[i].disabled ? 1 : 0) + sel.options[i].text + ';';
+          if (now !== sig) { sig = now; draw(); }
+        });
+      });
+    }
+
+    /* 4. 주문 버튼: 총액을 버튼에 표시 */
+    var amt = doc.getElementById('sit_amt'), lastLabel = '';
+    syncers.push(function () {
+      var v = amt ? String(amt.value || '').replace(/^\s+|\s+$/g, '') : '';
+      var label = '바로 주문하기' + (v && v !== '0' ? ' · ' + v + '원' : '');
+      if (label !== lastLabel) { lastLabel = label; buy.textContent = label; }
+    });
+    if (ORDER.assure && wrapBtn.parentNode) {
+      var as = doc.createElement('p');
+      as.className = 'wg-assure';
+      as.appendChild(doc.createTextNode('✓ ' + ORDER.assure));
+      if (isMobile) wrapBtn.appendChild(as); else wrapBtn.parentNode.insertBefore(as, wrapBtn.nextSibling);
+    }
+
+    /* 5. 진행 순서 안내 */
+    var lead = leadDays();
+    var flow = doc.createElement('div');
+    flow.className = 'wg-flow';
+    flow.innerHTML = '<h4>' + esc(ORDER.flowTitle) + '</h4><ol>' +
+      [['주문·결제', '로고 파일은 결제 후에 받아요'], ['시안 확인', '결제 후 시안을 보내드려요'], ['승인 후 제작', '약 ' + lead + '일 (주말·공휴일 제외)'], ['도착', '출고 후 ' + ORDER.shipDays + '일 안팎']]
+        .map(function (x, i) { return '<li><i>' + (i + 1) + '</i><b>' + x[0] + '</b><span>' + x[1] + '</span></li>'; }).join('') + '</ol>';
+    var anchor = doc.querySelector(isMobile ? '.sp_wrap .sp_vbox' : '.vi_info');
+    if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(flow, anchor.nextSibling);
+
+    function sync() { for (var i = 0; i < syncers.length; i++) { try { syncers[i](); } catch (e) {} } }
+    var timer = null;
+    function later() { clearTimeout(timer); timer = setTimeout(sync, 40); setTimeout(sync, 400); }
+    ['keyup', 'change', 'click'].forEach(function (ev) { scope.addEventListener(ev, later); });
+    sync(); setTimeout(sync, 600); setTimeout(sync, 2000);
+  }
+
+  /* 주문서 페이지: 상품페이지에서 고른 희망 수령일을 요청사항 칸에 미리 적어 둡니다 */
+  function initOrderMemo() {
+    if (!/\/orderform\.php$/.test(path)) return;
+    var last = null;
+    try { last = JSON.parse(localStorage.getItem('wg_need_last') || 'null'); } catch (e) {}
+    if (!last || !last.date || Date.now() - (last.t || 0) > 6 * 3600 * 1000) return;
+    var ta = doc.querySelector('textarea[name*="memo"],textarea[name*="msg"],textarea[name*="request"]');
+    if (!ta || ta.value) return;
+    ta.value = '희망 수령일: ' + last.date + (last.name ? ' (' + last.name + ')' : '');
+  }
+
+  /* ------------------------------------------------- 운영진용 설정 불러오기
+   * THEME.configUrl 에 적은 주소(관리자에서 고칠 수 있는 글)에서
+   *   [위고설정]
+   *   제작일 = 5
+   *   ...
+   *   [/위고설정]
+   * 사이의 "이름 = 값" 줄을 읽어 기본값을 덮어씁니다. 읽은 값은 브라우저에
+   * 저장해 두고 다음 페이지부터 적용하며, 5분마다 새로 확인합니다. */
+  function onOff(v, d) { return /^(끄기|off|false|0|아니오)$/i.test(v) ? false : /^(켜기|on|true|1|예)$/i.test(v) ? true : d; }
+  function applyConfig(c) {
+    if (!c) return;
+    if (c['제작일']) ORDER.prodDays = numOf(c['제작일']) || ORDER.prodDays;
+    if (c['시안일']) ORDER.proofDays = numOf(c['시안일']) || ORDER.proofDays;
+    if (c['배송일']) ORDER.shipDays = numOf(c['배송일']) || ORDER.shipDays;
+    if (c['휴무일']) ORDER.holidays = c['휴무일'].split(/[,\s]+/).filter(function (x) { return /^\d{4}-\d{2}-\d{2}$/.test(x); });
+    if (c['주문안내']) ORDER.assure = c['주문안내'];
+    if (c['대표번호']) CALL.main = c['대표번호'];
+    if (c['다이렉트콜']) CALL.direct = c['다이렉트콜'];
+    if (c['유의사항제목']) NOTICE.title = esc(c['유의사항제목']);
+    var lines = [];
+    if (c['유의사항1']) lines.push(esc(c['유의사항1']));
+    if (c['유의사항2']) lines.push(esc(c['유의사항2']));
+    if (c['유의사항3']) lines.push(esc(c['유의사항3']));
+    if (lines.length) NOTICE.lines = lines;
+    if (c['유의사항연락']) NOTICE.note = esc(c['유의사항연락']);
+    if (c['인스타그램'] && /^https?:\/\//.test(c['인스타그램'])) SNS[0].url = c['인스타그램'];
+    if (c['블로그'] && /^https?:\/\//.test(c['블로그'])) SNS[1].url = c['블로그'];
+    if (c['채팅']) THEME.chat = onOff(c['채팅'], THEME.chat);
+    if (c['주문박스']) THEME.promoOrder = onOff(c['주문박스'], THEME.promoOrder);
+  }
+  function parseConfig(html) {
+    var m = /\[위고설정\]([\s\S]*?)\[\/위고설정\]/.exec(html);
+    if (!m) return null;
+    var seg = m[1].replace(/<br\s*\/?>|<\/p>|<\/div>|<\/li>|<\/tr>/gi, '\n').replace(/<[^>]+>/g, '');
+    var ta = doc.createElement('textarea'); ta.innerHTML = seg; seg = ta.value;
+    var out = {}, any = false;
+    seg.split(/\n/).forEach(function (line) {
+      var i = line.indexOf('=');
+      if (i < 1) return;
+      var k = line.slice(0, i).replace(/[\s\u00a0]/g, ''), v = line.slice(i + 1).replace(/\u00a0/g, ' ').replace(/^\s+|\s+$/g, '');
+      if (k && v) { out[k] = v; any = true; }
+    });
+    return any ? out : null;
+  }
+  function loadConfig() {
+    if (!THEME.configUrl) return;
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem('wg_cfg') || 'null'); } catch (e) {}
+    if (saved && saved.url === THEME.configUrl) { try { applyConfig(saved.data); } catch (e) {} }
+    if (saved && saved.url === THEME.configUrl && Date.now() - (saved.t || 0) < 5 * 60 * 1000) return;
+    if (!window.fetch) return;
+    fetch(THEME.configUrl, { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (html) {
+      var data = html ? parseConfig(html) : null;
+      try { localStorage.setItem('wg_cfg', JSON.stringify({ url: THEME.configUrl, t: Date.now(), data: data })); } catch (e) {}
+    })['catch'](function () {});
+  }
+
   function enhance() {
     if (!doc.body) return;
     if (!isMobile) { try { initSvcTiles(); } catch (e) {} try { initCall(); } catch (e) {} }
     try { initSns(); } catch (e) {}
     try { initChat(); } catch (e) {}
+    if (page === 'view' && THEME.promoOrder !== false) { try { initOrderBox(); } catch (e) {} }
+    try { initOrderMemo(); } catch (e) {}
     if (THEME.dynamic === false) return;
     try { initProgress(); } catch (e) {}
     try { initReveal(); } catch (e) {}
@@ -1039,6 +1379,7 @@
     if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', function () { setTimeout(fn, 60); });
     else setTimeout(fn, 60);
   }
+  try { loadConfig(); } catch (e) {}
   whenReady(enhance);
   if (!isMobile) initCallEarly();
 
