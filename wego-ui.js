@@ -7,7 +7,7 @@
  */
 (function () {
   'use strict';
-  var VERSION = '2.2.2';
+  var VERSION = '2.3.0';
   if (window.__wegoUI === VERSION) return;
   /* 예전 버전이 페이지에 남아 먼저 실행됐다면 그 스타일을 걷어내고 이 버전으로 교체 */
   var oldStyle = document.getElementById('wego-ui-style');
@@ -25,7 +25,7 @@
     radius: '14px',
     promoOrder: true,  // 상품페이지 주문 영역을 판촉물 주문 흐름(수량→날짜→옵션)으로 표시
     configUrl: '',     // 운영진이 관리자에서 고치는 설정 글 주소 (비워두면 아래 기본값 사용)
-    chat: true,        // 채널톡 채팅 상담 (false 면 끔)
+    chat: true,        // 위고톡 채팅 상담 (false 면 끔)
     callBlock: true,   // PC 상단 좌측 전화번호를 움직이는 블록으로 표시
     dynamic: true,     // 그라데이션·스크롤 등장·따라다니는 구매바 등 움직임 레이어
     webfont: true      // Pretendard 웹폰트 사용 (false 면 시스템 폰트)
@@ -632,17 +632,9 @@
     M + '.wg-flow li{flex:1 1 calc(50% - 4px)}'
   ]);
 
-  /* 채널톡 채팅 상담: 띄우는 버튼, 상품페이지 상담 버튼 */
+  /* 위고톡 채팅 상담: 상품페이지 상담 버튼 (띄우는 버튼은 위젯이 그립니다) */
   if (THEME.chat !== false) common = common.concat([
-    '#wg-chat{position:fixed;z-index:1980;display:flex;align-items:center;justify-content:center;width:58px;height:58px;padding:0;border:0;border-radius:50%;background:' + GRAD + ';color:#fff;cursor:pointer;box-shadow:0 10px 24px rgba(29,79,216,.42);transition:transform .25s cubic-bezier(.2,.7,.2,1),box-shadow .25s}',
-    '#wg-chat:hover{transform:translateY(-3px) scale(1.06);box-shadow:0 16px 30px rgba(29,79,216,.5)}',
-    '#wg-chat svg,.wg-chat-cta svg,#wg-buybar .wg-bb-chat svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}',
-    '#wg-chat svg{width:28px;height:28px}',
-    '#wg-chat i{position:absolute;top:-3px;right:-3px;min-width:21px;height:21px;padding:0 6px;box-sizing:border-box;border-radius:11px;background:#ff3b30;color:#fff;font:700 11px/21px var(--wg-font);text-align:center;display:none}',
-    'html.wg-pc #wg-chat{right:22px;bottom:156px}',
-    'html.wg-m #wg-chat{left:12px;bottom:calc(68px + env(safe-area-inset-bottom));width:50px;height:50px;z-index:7980}',
-    'html.wg-m #wg-chat svg{width:24px;height:24px}',
-    'html.wg-m.wg-view #wg-chat{bottom:calc(138px + env(safe-area-inset-bottom))}',
+    '.wg-chat-cta svg,#wg-buybar .wg-bb-chat svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}',
     'html.wg .wg-chat-cta{display:flex;align-items:center;justify-content:center;gap:10px;height:54px;margin-top:10px;box-sizing:border-box;border:1.5px solid #cfd9f3;border-radius:12px;background:#f5f8ff;color:var(--wg-navy);font-family:var(--wg-font);font-size:15px;font-weight:700;letter-spacing:-.3px;cursor:pointer;text-decoration:none!important;transition:background-color .2s,border-color .2s,transform .2s,box-shadow .2s}',
     'html.wg .wg-chat-cta:hover{background:#eaf0ff;border-color:var(--wg-navy);transform:translateY(-2px);box-shadow:0 10px 22px rgba(10,44,120,.14)}',
     'html.wg .wg-chat-cta svg{width:22px;height:22px}',
@@ -997,12 +989,16 @@
     })();
   }
 
-  /* ---------------------------------------------------------- 채널톡 채팅 상담
-   * 상품페이지에서 상담을 열면 상품코드·상품명·수량·옵션·합계·주소가
-   * 입력란에 미리 채워집니다. 고객이 전송을 눌러야 실제로 보내집니다. */
-  var CHAT = { pluginKey: 'eb9ae76b-c7c2-4666-9e9a-d3f80f00451c' };
+  /* ---------------------------------------------------------- 위고톡 채팅 상담
+   * 위고톡 위젯(wegotalk.wego.kr)을 불러옵니다. 채팅 버튼과 채팅창은 위젯이
+   * 그리고, 이 스크립트는
+   *   1) 사이트 하단 바·플로팅 배너와 겹치지 않게 버튼 위치를 옮기고
+   *   2) 상품페이지에서 상품코드·상품명·수량·옵션·합계·희망 수령일을 위젯에 넘깁니다.
+   * 사이트에 위젯 script 태그를 따로 넣을 필요는 없습니다(넣어도 중복되지 않습니다). */
+  var CHAT = { src: 'https://wegotalk.wego.kr/widget.js', site: 'LVVpjaje0QpZeEYw' };
   var CHAT_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-8l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM8 10h8M8 13.5h5"/></svg>';
-  function chatOn() { return THEME.chat !== false && !!CHAT.pluginKey; }
+  var chatScript = null;
+  function chatOn() { return THEME.chat !== false && !!CHAT.site; }
   function txt(el) { return el ? String(el.textContent || '').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '') : ''; }
   function ownText(el) {
     var t = '';
@@ -1028,53 +1024,58 @@
       qty: qty ? String(qty.value || '') : '',
       total: amt && amt.value && amt.value !== '0' ? String(amt.value) : '',
       opts: opts,
-      need: (typeof getNeed === 'function' ? getNeed() : ''),
-      url: location.href.split('#')[0]
+      need: (typeof getNeed === 'function' ? getNeed() : '')
     };
   }
-  function openChat() {
-    if (!window.ChannelIO) return;
+  /* 위젯의 data-product 로 넘길 한 줄 (위젯이 200자까지만 받습니다) */
+  function chatProduct() {
     var p = productInfo();
-    if (!p) { window.ChannelIO('showMessenger'); return; }
-    var line2 = [];
-    if (p.qty) line2.push('수량 ' + p.qty + '개');
-    if (p.opts.length) line2.push(p.opts.join(', '));
-    if (p.total) line2.push('총 ' + p.total + '원(부가세 포함)');
-    if (p.need) line2.push('희망 수령일 ' + p.need);
-    var msg = (p.code ? '[' + p.code + '] ' : '') + p.name + ' 문의드립니다.' +
-      (line2.length ? '\n' + line2.join(' / ') : '') + '\n' + p.url;
-    window.ChannelIO('openChat', undefined, msg);
+    if (!p) return '';
+    var extra = [];
+    if (p.qty) extra.push('수량 ' + p.qty + '개');
+    if (p.need) extra.push('희망 수령일 ' + p.need);
+    if (p.total) extra.push('총 ' + p.total + '원');
+    if (p.opts.length) extra.push(p.opts.join(', '));
+    return ((p.code ? '[' + p.code + '] ' : '') + p.name + (extra.length ? ' · ' + extra.join(' · ') : '')).slice(0, 200);
+  }
+  function openChat() {
+    var pr = chatProduct();
+    if (chatScript && pr) chatScript.setAttribute('data-product', pr); // 지금 고른 수량·옵션으로 갱신
+    var n = 0;
+    (function go() {
+      if (window.WegoTalk && window.WegoTalk.open) window.WegoTalk.open();
+      else if (++n < 40) setTimeout(go, 150);
+    })();
   }
   function initChat() {
-    if (!chatOn() || doc.getElementById('wg-chat')) return;
-    var w = window;
-    if (!w.ChannelIO) {
-      /* 채널톡 공식 로더 */
-      var ch = function () { ch.c(arguments); };
-      ch.q = []; ch.c = function (args) { ch.q.push(args); };
-      w.ChannelIO = ch;
+    if (!chatOn() || chatScript) return;
+    chatScript = doc.querySelector('script[data-site][src*="widget.js"]');
+    if (!chatScript) {
       var s = doc.createElement('script');
-      s.type = 'text/javascript'; s.async = true;
-      s.src = 'https://cdn.channel.io/plugin/ch-plugin-web.js';
+      s.src = CHAT.src; s.async = true;
+      s.setAttribute('data-site', CHAT.site);
+      if (isMobile) s.setAttribute('data-position', 'left'); // 모바일 오른쪽엔 위·아래 이동 버튼이 있음
+      var pr = chatProduct();
+      if (pr) s.setAttribute('data-product', pr);
       (doc.head || root).appendChild(s);
-      w.ChannelIOInitialized = true;
-      w.ChannelIO('boot', { pluginKey: CHAT.pluginKey, hideChannelButtonOnBoot: true, language: 'ko' });
+      chatScript = s;
     }
-    var b = doc.createElement('button');
-    b.type = 'button'; b.id = 'wg-chat';
-    b.setAttribute('aria-label', '채팅 상담');
-    b.title = '채팅 상담';
-    b.innerHTML = CHAT_ICON + '<i></i>';
-    b.addEventListener('click', openChat);
-    doc.body.appendChild(b);
-    var badge = b.lastChild;
-    try {
-      w.ChannelIO('onBadgeChanged', function (unread) {
-        var n = +unread || 0;
-        badge.style.display = n > 0 ? 'block' : 'none';
-        badge.textContent = n > 99 ? '99+' : String(n);
-      });
-    } catch (e) {}
+    /* 위젯 버튼이 사이트 하단 바와 겹치지 않도록 위치만 조정 (위젯이 뜰 때까지 기다림) */
+    var tries = 0;
+    (function place() {
+      var host = doc.getElementById('wegotalk'), sr = host && host.shadowRoot;
+      if (!sr) { if (++tries < 80) setTimeout(place, 250); return; }
+      if (sr.querySelector('style[data-wg]')) return;
+      var b = isMobile ? (page === 'view' ? 138 : 68) : 150;
+      var st = doc.createElement('style');
+      st.setAttribute('data-wg', '1');
+      st.textContent =
+        'button{bottom:calc(' + b + 'px + env(safe-area-inset-bottom))}' +
+        'iframe{bottom:calc(' + (b + 72) + 'px + env(safe-area-inset-bottom));height:min(640px,calc(100dvh - ' + (b + 96) + 'px))}' +
+        '@media(max-width:480px){iframe{bottom:0;height:100dvh}}' +
+        (isMobile ? 'button{left:12px;width:52px;height:52px;border-radius:18px}' : '');
+      sr.appendChild(st);
+    })();
     /* 상품페이지: 구매 버튼 아래에 상담 버튼 */
     var wrap = doc.querySelector(isMobile ? '.sp_btn' : '.vi_btn');
     if (page === 'view' && wrap && !doc.querySelector('.wg-chat-cta')) {
